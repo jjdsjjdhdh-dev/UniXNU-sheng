@@ -57,14 +57,19 @@ jobs:
       UNIXNU_IPSW_JOBS: 16
       HOMEBREW_NO_AUTO_UPDATE: 1
       GITHUB_TOKEN: ${{ github.token }}
-      UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
-      UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
+      UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID || '84e1b7a2' }}
+      UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD || 'password' }}
     steps:
       - name: Check out device sources
         uses: actions/checkout@v4
         with:
           path: device
           submodules: recursive
+
+      - name: Apply dual-system unixnu patch
+        run: |
+          python3 device/scripts/apply-dualboot-patch.py
+          python3 device/scripts/check-dualboot-layout.py
 
       - name: Resolve refs and build target
         id: refs
@@ -302,6 +307,14 @@ jobs:
               objects += ['--object', f'{name}.vroot={ctx.tree}/build/verified-root-{name}/hashes.bin']
           subprocess.run(['./unixnu', 'build', 'userdata', '--os', 'macos-27', *objects], check=True)
           PY
+
+      - name: Verify dual-system layout against built root
+        if: inputs.root_storage
+        env:
+          WORK_DIR: ${{ steps.refs.outputs.work_dir }}
+        run: |
+          IMAGE_BYTES=$(python3 -c 'import json, os; print(json.load(open(os.environ["WORK_DIR"] + "/userdata/userdata-root.json"))["image_bytes"])')
+          python3 device/scripts/check-dualboot-layout.py --root-image-bytes "$IMAGE_BYTES"
 
       - name: Stage device artifacts
         env:
