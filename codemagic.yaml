@@ -1,0 +1,39 @@
+# Codemagic build for the dual-system sheng (Xiaomi Pad 6S Pro) macOS 27.3 rebuild.
+# Uses the pinned v1.1.2 sources on branch main.
+# Produces images and verification reports ONLY. No flashing happens here.
+#
+# Target device (512 GB, GPT measured with TWRP, 4096-byte LBAs):
+#   sda29 userdata (Android) : 3094592 .. 60427007   DO NOT TOUCH
+#   sda30 unixnu   (macOS)   : 60427008 .. 128584447 (260 GiB)
+#   macOS Data               : 241 GiB
+workflows:
+  sheng-macos-27-dualboot:
+    name: sheng macOS 27.3 dualboot rebuild (v1.1.2, 512GB)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: 26.6
+      vars:
+        # Unique per-device identity seed (8 hex). DO NOT change after first install:
+        # it seeds the device UUID/serial (Apple ID identity) and Wi-Fi/BT MACs.
+        # Using the official default 00000001 collides across devices and gets the
+        # Apple ID locked.
+        UNIXNU_UNIQUE_CHIP_ID: "84e1b7a2"
+        # Official public default administrator password. prepare-macos-install.py
+        # refuses to run without it. Change this password on first macOS login.
+        UNIXNU_LAB_PASSWORD: "password"
+        # Same 241 GiB as board.toml; scripts/unixnu/runtime.py honours this override.
+        UNIXNU_DATA_GIB: "241"
+        UNIXNU_IPSW_JOBS: "16"
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    # No triggering.events: builds are started manually from the Codemagic UI.
+    scripts:
+      - name: Pinned sources, toolchain, dualboot patch and layout check
+        script: bash scripts/ci-prepare.sh
+      - name: Build macOS 27.3 images and root storage
+        script: bash scripts/ci-build.sh
+      - name: Stage artifacts and final verification
+        script: bash scripts/ci-stage.sh
+    artifacts:
+      - artifacts/**
