@@ -51,7 +51,7 @@ jobs:
 
   images:
     if: ${{ !inputs.export_build_inputs }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 360
     env:
       UNIXNU_IPSW_JOBS: 16
@@ -60,6 +60,18 @@ jobs:
       UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID || '84e1b7a2' }}
       UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD || 'password' }}
     steps:
+      - name: Free disk space on the runner
+        run: |
+          echo "Disk before cleanup:"; df -h /
+          for app in /Applications/Xcode*.app; do
+            case "$app" in
+              *Xcode.app|*Xcode_26.6.app) ;;
+              *) sudo rm -rf "$app" || true ;;
+            esac
+          done
+          sudo rm -rf /Library/Developer/CoreSimulator/Volumes/* /Library/Developer/CoreSimulator/Images/* /Library/Developer/CoreSimulator/Caches/* ~/Library/Developer/CoreSimulator/Devices/* ~/Library/Developer/CoreSimulator/Caches/* ~/Library/Developer/Xcode/DerivedData ~/Library/Developer/Xcode/Archives ~/Library/Caches/Homebrew || true
+          echo "Disk after cleanup:"; df -h /
+
       - name: Check out device sources
         uses: actions/checkout@v4
         with:
