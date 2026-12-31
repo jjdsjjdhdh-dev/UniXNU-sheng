@@ -24,6 +24,9 @@ workflows:
         UNIXNU_LAB_PASSWORD: "password"
         # Same 241 GiB as board.toml; scripts/unixnu/runtime.py honours this override.
         UNIXNU_DATA_GIB: "241"
+        # One-off external-display fix build (UniXNU-sheng PR #380): rebuild
+        # kernel/payload only and preserve the installed Data seed/identity.
+        DP_FIX_ONLY: "1"
         UNIXNU_IPSW_JOBS: "16"
         HOMEBREW_NO_AUTO_UPDATE: "1"
         HOMEBREW_NO_INSTALL_CLEANUP: "1"

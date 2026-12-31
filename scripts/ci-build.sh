@@ -45,6 +45,16 @@ cd "$CORE"
 echo "=== prepare fresh macOS Data seed and signed root windows ==="
 "$PYTHON" "$DEVICE/scripts/prepare-macos-install.py"
 
+# Keep the already-installed Data seed/identity. This one-off payload rebuild
+# must not rotate the Data UUID or Apple ID / AKS identity of the tablet.
+if [ -f "$DEVICE/dpfix/data.dbr" ]; then
+  cp "$DEVICE/dpfix/data.dbr" "$WORK/runtime/data.dbr"
+  echo "Using preserved Data seed: $(shasum -a 256 "$WORK/runtime/data.dbr" | awk '{print $1}')"
+else
+  echo "FATAL: dpfix/data.dbr (installed Data seed) is missing" >&2
+  exit 1
+fi
+
 echo "=== package boot / payload / kernel (12 GB RAM, 16 KiB pages, NativeMetal) ==="
 cd "$DEVICE"
 scripts/package.sh \
@@ -54,6 +64,12 @@ scripts/package.sh \
   --gpu-backend native \
   --unixnu "$CORE" \
   --uefi "$DEVICE/uefi-sheng"
+
+if [ "${DP_FIX_ONLY:-0}" = "1" ]; then
+  echo "=== DP fix build: skipping root storage (existing macOS Data is preserved) ==="
+  ls -l "$WORK/boot/" "$WORK/payload/payload.img" "$WORK/kernel/kernel.macho" "$WORK/runtime/data.dbr"
+  exit 0
+fi
 
 echo "=== build root storage (verified root windows) ==="
 df -h / || true

@@ -15,6 +15,22 @@ cp "$WORK"/boot/boot*.img "$WORK/payload/payload.img" "$WORK/kernel/kernel.macho
    "$WORK/package.manifest.json" "$OUT/"
 [ -f "$WORK/runtime/data.dbr" ] && cp "$WORK/runtime/data.dbr" "$OUT/"
 
+if [ "${DP_FIX_ONLY:-0}" = "1" ]; then
+  echo "=== DP fix build: root storage was intentionally not rebuilt ==="
+  if [ ! -f "$WORK/payload/payload.img" ]; then
+    echo "FAIL: payload.img missing after DP fix build" >&2
+    exit 1
+  fi
+  cd "$OUT"
+  files=$(find . -maxdepth 1 -type f ! -name SHA256SUMS -print)
+  shasum -a 256 $files > SHA256SUMS
+  echo "=== artifacts ==="
+  ls -lh "$OUT"
+  echo "=== SHA256SUMS ==="
+  cat SHA256SUMS
+  exit 0
+fi
+
 if [ -f "$WORK/userdata/userdata-root.img" ]; then
   cp "$WORK/userdata/userdata-root.json" "$OUT/"
   echo "=== compressing root image (sparse, zstd -3) ==="
